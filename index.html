@@ -12,27 +12,54 @@
   .glass{backdrop-filter:blur(10px);background:rgba(255,255,255,.92)}
   .card-field{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.08em}
 
-  /* إطار تاج متحرك بأسلوب البروفايلات المميزة عند توفر رصيد PDF */
-  .vip-crown-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:3px;border-radius:14px;overflow:visible}
+  /* زر PDF دائري مزخرف بإطار ذهبي متحرك وتاج متأرجح */
+  .vip-crown-wrap{
+    position:relative;display:inline-flex;align-items:center;justify-content:center;
+    width:92px;height:92px;border-radius:9999px;padding:4px;overflow:visible;
+    background:rgba(255,215,0,.12);
+  }
+  .vip-crown-wrap::before{
+    content:"";position:absolute;inset:-3px;border-radius:9999px;
+    background:conic-gradient(from 0deg,#FFD700,#FFF6B3,#D4A017,#FF9F1C,#FFD700);
+    animation:vipSpin 3.2s linear infinite;z-index:0;
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+            mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+  }
   .vip-crown-wrap.is-vip::before{
-    content:"";position:absolute;inset:-2px;border-radius:15px;
-    background:conic-gradient(from 0deg,#FFD700,#FFF3A1,#D4A017,#FF8C00,#FFD700);
-    animation:vipSpin 2.6s linear infinite;z-index:0;
+    inset:-5px;
+    animation:vipSpin 1.7s linear infinite;
+    filter:drop-shadow(0 0 8px rgba(255,215,0,.75));
+  }
+  .vip-crown-wrap::after{
+    content:"";position:absolute;inset:-8px;border-radius:9999px;
+    border:1.5px dashed rgba(212,160,23,.55);
+    animation:vipRingPulse 2.4s ease-in-out infinite;pointer-events:none;z-index:0;
   }
   .vip-crown-wrap.is-vip::after{
-    content:"";position:absolute;inset:-5px;border-radius:18px;
-    border:1.5px solid rgba(255,215,0,.65);
-    animation:vipPulse 1.8s ease-in-out infinite;pointer-events:none;z-index:0;
+    border:2px solid rgba(255,215,0,.9);
+    animation:vipRingPulse 1.3s ease-in-out infinite;
   }
   .vip-crown-badge{
-    position:absolute;top:-14px;left:50%;transform:translateX(-50%);
-    font-size:16px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35));
-    animation:crownBob 1.6s ease-in-out infinite;pointer-events:none;z-index:2;
+    position:absolute;top:-15px;left:50%;transform:translateX(-50%);
+    font-size:20px;line-height:1;
+    filter:drop-shadow(0 2px 6px rgba(212,160,23,.65));
+    animation:crownBob 1.9s ease-in-out infinite;pointer-events:none;z-index:3;
   }
-  .vip-btn-inner{position:relative;z-index:1}
+  .vip-crown-wrap.is-vip .vip-crown-badge{
+    font-size:23px;
+    filter:drop-shadow(0 0 10px rgba(255,215,0,.95));
+    animation:crownVipDance 1.15s ease-in-out infinite;
+  }
+  .vip-btn-inner{
+    position:relative;z-index:2;
+    width:100%;height:100%;border-radius:9999px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 18px rgba(11,61,46,.18);
+  }
   @keyframes vipSpin{to{transform:rotate(360deg)}}
-  @keyframes vipPulse{0%,100%{transform:scale(.97);opacity:.45}50%{transform:scale(1.06);opacity:1}}
-  @keyframes crownBob{0%,100%{transform:translateX(-50%) translateY(0) rotate(-4deg)}50%{transform:translateX(-50%) translateY(-3px) rotate(4deg)}}
+  @keyframes vipRingPulse{0%,100%{transform:scale(.96);opacity:.45}50%{transform:scale(1.07);opacity:1}}
+  @keyframes crownBob{0%,100%{transform:translateX(-50%) translateY(0) rotate(-6deg)}50%{transform:translateX(-50%) translateY(-3px) rotate(6deg)}}
+  @keyframes crownVipDance{0%,100%{transform:translateX(-50%) translateY(0) rotate(-10deg) scale(1)}50%{transform:translateX(-50%) translateY(-5px) rotate(10deg) scale(1.12)}}
 
   @media print{
     header,footer,button,#empty,.modal,#offerBanner{display:none!important}
@@ -94,9 +121,9 @@
           <span id="pdfStatusBadge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#0B3D2E] text-[#FFD700] mb-1">غير مفعّل</span>
           <p id="pdfOfferHint" class="text-xs text-gray-700 leading-relaxed">أول دفعة تمنح ملفين PDF (الثاني مجاني)، وبعدها كل دفعة تمنح ملفاً واحداً.</p>
         </div>
-        <div id="exportPdfWrap" class="vip-crown-wrap shrink-0 mt-2 sm:mt-0">
-          <span id="exportCrownIcon" class="vip-crown-badge hidden" aria-hidden="true">👑</span>
-          <button type="button" id="exportPdfBtn" onclick="handlePdfExport()" class="vip-btn-inner bg-[#FFD700] hover:bg-amber-400 px-4 py-2 rounded-xl font-bold text-sm text-black transition">تصدير PDF</button>
+        <div id="exportPdfWrap" class="vip-crown-wrap shrink-0 mt-3 sm:mt-0">
+          <span id="exportCrownIcon" class="vip-crown-badge" aria-hidden="true">👑</span>
+          <button type="button" id="exportPdfBtn" onclick="handlePdfExport()" class="vip-btn-inner bg-gradient-to-br from-[#FFF3A1] via-[#FFD700] to-[#C89110] hover:brightness-105 text-[#0B3D2E] font-black transition"><span class="text-base leading-none tracking-wide">PDF</span><span id="exportPdfSub" class="text-[10px] font-bold opacity-90">تصدير</span></button>
         </div>
       </div>
 
@@ -262,12 +289,12 @@ function syncPdfOfferUI(){
   if(crown)crown.classList.toggle('hidden',!hasCredits);
   if(hasCredits){
     badge.innerText=`مميز · ${pdfCredits} PDF متبقي`;
-    btn.innerText='👑 طباعة PDF';
-    btn.className='vip-btn-inner bg-gradient-to-l from-[#D4A017] via-[#FFD700] to-[#FFF099] hover:brightness-105 px-4 py-2 rounded-xl font-black text-sm text-[#0B3D2E] transition shadow-md';
+    btn.innerHTML=`<span class="text-base leading-none tracking-wide">PDF</span><span class="text-[10px] font-black">طباعة · ${pdfCredits}</span>`;
+    btn.className='vip-btn-inner bg-gradient-to-br from-[#FFF8C4] via-[#FFD700] to-[#B8820A] hover:brightness-105 text-[#0B3D2E] font-black transition';
   }else{
     badge.innerText='غير مفعّل';
-    btn.innerText='تصدير PDF';
-    btn.className='vip-btn-inner bg-[#FFD700] hover:bg-amber-400 px-4 py-2 rounded-xl font-bold text-sm text-black transition';
+    btn.innerHTML=`<span class="text-base leading-none tracking-wide">PDF</span><span class="text-[10px] font-bold">تصدير</span>`;
+    btn.className='vip-btn-inner bg-gradient-to-br from-[#FFF3A1] via-[#FFD700] to-[#C89110] hover:brightness-105 text-[#0B3D2E] font-black transition';
   }
   const msg=firstBonusUsed
     ?'الدفع يمنح ملف PDF واحداً فقط.'
