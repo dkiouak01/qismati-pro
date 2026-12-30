@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>qismati.PRO — حاسبة قسمة الإرث (نسخة تجريبية)</title>
+<meta name="description" content="أداة ويب تفاعلية لحساب أنصبة الإرث وتقسيم المساحات والقيم مع تنبيهات فقهية ومراجعة مختصين.">
+<link rel="icon" type="image/png" sizes="512x512" href="./favicon-new.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F5F7F0;--card:#FFFFFF;--ink:#111827;--brand:#0B3D2E;--brand2:#148F68;--gold:#FFD700}
+  html.dark{--bg:#0E1714;--card:#16241F;--ink:#F3F4F6}
+  *{font-family:'Tajawal',sans-serif;box-sizing:border-box}
+  html,body{max-width:100%;overflow-x:clip;background:var(--bg);color:var(--ink)}
+  .surface{background:var(--card)}
+  .safe-header{padding-top:max(1rem,env(safe-area-inset-top))}
+  .safe-footer{padding-bottom:max(2rem,env(safe-area-inset-bottom))}
+  @media print{
+    body:not(.has-result) #resultBox{display:none!important}
+    body.has-result #resultBox{display:block!important}
+    header,nav,footer,button,#empty,.modal,#staleBanner,.no-print{display:none!important}
+    main{display:block!important;margin-top:0!important;padding:0!important}
+    body{background:#fff!important;color:#000!important}
+    @page{margin:14mm}
+  }
+</style>
+</head>
+<body class="overflow-x-clip">
+
+<header class="safe-header bg-gradient-to-l from-[#0B3D2E] to-[#148F68] text-white sticky top-0 z-40 shadow-lg">
+  <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+    <a href="#top" class="flex items-center gap-2 shrink-0">
+      <span class="text-2xl sm:text-3xl font-black tracking-tight">qismati<span class="text-[#FFD700]">.PRO</span></span>
+      <span class="text-[11px] bg-white/15 px-2 py-0.5 rounded-full">نسخة عمل</span>
+    </a>
+
+    <nav class="hidden lg:flex items-center gap-1 text-sm font-bold">
+      <a href="#estateSection" class="px-3 py-1.5 rounded-lg hover:bg-white/15 transition">بيانات التركة</a>
+      <a href="#heirsSection" class="px-3 py-1.5 rounded-lg hover:bg-white/15 transition">الورثة</a>
+      <a href="#resultsSection" class="px-3 py-1.5 rounded-lg hover:bg-white/15 transition">النتائج</a>
+      <a href="#guideSection" class="px-3 py-1.5 rounded-lg hover:bg-white/15 transition">دليل الاستخدام</a>
+      <a href="#aboutSection" class="px-3 py-1.5 rounded-lg hover:bg-white/15 transition">حول التطبيق</a>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <button type="button" id="themeBtn" onclick="toggleTheme()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">🌙 داكن</button>
+      <button type="button" id="menuBtn" onclick="toggleMobileNav()" class="lg:hidden px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">☰ القائمة</button>
+    </div>
+  </div>
+
+  <div id="mobileNav" class="hidden lg:hidden border-t border-white/15 bg-[#0B3D2E] px-4 py-3 space-y-1 text-sm font-bold">
+    <a href="#estateSection" onclick="toggleMobileNav(false)" class="block py-2 px-3 rounded-lg hover:bg-white/10">بيانات التركة</a>
+    <a href="#heirsSection" onclick="toggleMobileNav(false)" class="block py-2 px-3 rounded-lg hover:bg-white/10">الورثة</a>
+    <a href="#resultsSection" onclick="toggleMobileNav(false)" class="block py-2 px-3 rounded-lg hover:bg-white/10">النتائج</a>
+    <a href="#guideSection" onclick="toggleMobileNav(false)" class="block py-2 px-3 rounded-lg hover:bg-white/10">دليل الاستخدام</a>
+    <a href="#aboutSection" onclick="toggleMobileNav(false)" class="block py-2 px-3 rounded-lg hover:bg-white/10">حول التطبيق</a>
+  </div>
+</header>
+
+<div id="top" class="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 text-xs">
+  <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <span>⚠️ <strong>تنبيه معلوماتي:</strong> هذه الأداة تقديرية وتحتاج إلى مراجعة مختص في الفقه المالكي ومدونة الأسرة وموثّق قبل اعتماد القسمة رسمياً.</span>
+    <span id="cdnNotice" class="hidden font-bold text-red-700 dark:text-red-300">تعذر تحميل بعض مكتبات CDN؛ الحساب الأساسي يعمل محلياً.</span>
+  </div>
+</div>
+
+<main class="max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-[390px_1fr] gap-6">
+
+  <!-- العمود الأيمن: الإدخال -->
+  <aside class="space-y-4 min-w-0">
+    <section id="estateSection" class="surface rounded-2xl p-5 shadow-md border border-black/5 dark:border-white/10">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-black text-lg">📁 بيانات التركة</h2>
+        <button type="button" onclick="clearLocalData()" class="text-xs px-2.5 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 font-bold">مسح البيانات</button>
+      </div>
+
+      <label class="text-xs font-bold block mb-1">نوع التركة</label>
+      <select id="estateType" class="w-full p-2.5 rounded-xl border bg-transparent">
+        <option>أرض فلاحية</option>
+        <option>شقة / منزل</option>
+        <option>مبلغ مالي + عقار</option>
+        <option>شركة / مقاولة</option>
+      </select>
+
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <div>
+          <label class="text-xs font-bold block mb-1">الطول (م)</label>
+          <input id="totalLength" type="number" min="0" step="any" placeholder="مثال: 20" class="w-full p-2.5 rounded-xl border bg-yellow-50/70 dark:bg-yellow-950/20">
+        </div>
+        <div>
+          <label class="text-xs font-bold block mb-1">العرض (م)</label>
+          <input id="totalWidth" type="number" min="0" step="any" placeholder="مثال: 15" class="w-full p-2.5 rounded-xl border bg-yellow-50/70 dark:bg-yellow-950/20">
+        </div>
+      </div>
+
+      <label class="text-xs font-bold mt-3 block">نمط التقسيم</label>
+      <select id="splitMode" class="w-full p-2.5 rounded-xl border bg-yellow-50/70 dark:bg-yellow-950/20">
+        <option value="length">هندسي: على الطول (العرض ثابت)</option>
+        <option value="width">هندسي: على العرض (الطول ثابت)</option>
+        <option value="financial">مالي فقط (بدون تقسيم أبعاد)</option>
+      </select>
+
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <div>
+          <label class="text-xs font-bold block mb-1">المساحة (م²)</label>
+          <input id="area" type="number" min="0" step="any" class="w-full p-2.5 rounded-xl border bg-transparent">
+        </div>
+        <div>
+          <label class="text-xs font-bold block mb-1">القيمة (درهم)</label>
+          <input id="value" type="number" min="0" step="any" class="w-full p-2.5 rounded-xl border bg-transparent">
+        </div>
+      </div>
+
+      <label class="text-xs font-bold mt-3 block">المدينة</label>
+      <input id="city" value="طنجة" class="w-full p-2.5 rounded-xl border bg-transparent">
+      <p id="dimWarning" class="hidden mt-2 text-xs text-amber-700 dark:text-amber-300 font-bold"></p>
+    </section>
+
+    <section id="heirsSection" class="surface rounded-2xl p-5 shadow-md border border-black/5 dark:border-white/10">
+      <h2 class="font-black text-lg mb-3">👥 الورثة الشرعيون</h2>
+      <div id="heirsList" class="space-y-2 max-h-[440px] overflow-y-auto pr-1"></div>
+      <button type="button" onclick="toggleModal('addModal',true)" class="w-full mt-3 border-2 border-dashed border-[#0B3D2E] dark:border-[#148F68] text-[#0B3D2E] dark:text-[#6EE7B7] hover:bg-green-50/60 dark:hover:bg-green-950/30 rounded-xl p-2.5 font-bold text-sm transition">
+        + طرف خارج الفريضة (وصية / صلح)
+      </button>
+    </section>
+
+    <div class="sticky bottom-3 z-30">
+      <button type="button" id="calcBtn" onclick="calculatePRO()" class="w-full bg-[#0B3D2E] hover:bg-black text-white p-4 rounded-2xl font-black text-lg shadow-xl transition">
+        احسب القسمة الشرعية
+      </button>
+    </div>
+  </aside>
+
+  <!-- العمود الأيسر: النتائج -->
+  <section id="resultsSection" class="space-y-5 min-w-0">
+    <div id="staleBanner" class="hidden bg-amber-100 dark:bg-amber-900/50 border border-amber-400 text-amber-950 dark:text-amber-100 rounded-2xl px-4 py-3 text-sm font-bold flex items-center justify-between gap-3">
+      <span>تم تعديل المدخلات أو الورثة بعد الحساب؛ اضغط «احسب القسمة الشرعية» لتحديث النتائج.</span>
+      <button type="button" onclick="calculatePRO()" class="shrink-0 bg-[#0B3D2E] text-white px-3 py-1.5 rounded-xl text-xs">تحديث الآن</button>
+    </div>
+
+    <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="surface rounded-2xl p-5 shadow border border-black/5 dark:border-white/10">
+        <p class="text-xs opacity-70">المساحة الإجمالية</p>
+        <h3 id="kpiArea" class="text-xl font-black mt-1">0 م²</h3>
+      </div>
+      <div class="surface rounded-2xl p-5 shadow border border-black/5 dark:border-white/10">
+        <p class="text-xs opacity-70">صافي التركة</p>
+        <h3 id="kpiValue" class="text-xl font-black mt-1">0 درهم</h3>
+      </div>
+      <div class="surface rounded-2xl p-5 shadow border border-black/5 dark:border-white/10">
+        <p class="text-xs opacity-70">الورثة المستحقون</p>
+        <h3 id="kpiHeirs" class="text-xl font-black mt-1">0</h3>
+      </div>
+      <div class="surface rounded-2xl p-5 shadow border border-black/5 dark:border-white/10">
+        <p class="text-xs opacity-70">حالة المسألة</p>
+        <h3 id="kpiStatus" class="text-lg font-black mt-1 opacity-70">بانتظار الحساب</h3>
+      </div>
+    </div>
+
+    <div id="resultBox" class="hidden space-y-5 min-w-0">
+      <div class="surface border-2 border-[#D4A017] rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow">
+        <div>
+          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#0B3D2E] text-[#FFD700] mb-1">تقرير جاهز</span>
+          <p class="text-xs opacity-80">يمكنك طباعة التقرير أو حفظه كملف PDF مباشرة دون قيود.</p>
+        </div>
+        <button type="button" onclick="window.print()" class="shrink-0 bg-gradient-to-l from-[#D4A017] via-[#FFD700] to-[#FFF099] px-5 py-2.5 rounded-xl font-black text-sm text-[#0B3D2E] shadow">
+          🖨️ طباعة / حفظ PDF
+        </button>
+      </div>
+
+      <div class="surface rounded-2xl p-5 shadow-md border border-black/5 dark:border-white/10">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="font-black text-xl">📊 جدول القسمة الشرعية</h2>
+          <span id="baseInfo" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200"></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-sm min-w-[680px]">
+            <thead class="bg-[#0B3D2E] text-white">
+              <tr>
+                <th class="p-2.5">الوارث</th>
+                <th class="p-2.5">الفرض / الصفة</th>
+                <th class="p-2.5">النسبة</th>
+                <th class="p-2.5">الأسهم</th>
+                <th class="p-2.5 bg-yellow-500 text-black" id="dimHeader">البُعد (م)</th>
+                <th class="p-2.5">م²</th>
+                <th class="p-2.5">درهم</th>
+                <th class="p-2.5">التفسير</th>
+              </tr>
+            </thead>
+            <tbody id="resultTable"></tbody>
+          </table>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4 mt-6">
+          <div class="rounded-xl p-3 bg-black/5 dark:bg-white/5 flex flex-col items-center justify-center">
+            <canvas id="pieChart"></canvas>
+            <p id="chartFallback" class="hidden text-xs opacity-75 mt-2">تعذر رسم المبيان؛ راجع الجدول والملخص النصي.</p>
+          </div>
+          <div class="rounded-xl border-2 border-dashed border-[#D4A017] p-4 text-sm leading-7 bg-[#FFFDF0]/70 dark:bg-amber-950/20" id="legalDoc"></div>
+        </div>
+      </div>
+
+      <div class="surface rounded-2xl p-5 shadow-md border border-black/5 dark:border-white/10">
+        <h3 class="font-black text-lg">🗺️ خطة التقسيم الميداني</h3>
+        <p class="text-xs opacity-80 mt-1" id="planInfo"></p>
+        <div id="landPlan" class="flex gap-1 mt-3 h-20 border-2 border-dashed rounded-xl p-1 overflow-x-auto"></div>
+        <div id="extraNotes" class="mt-3 text-xs space-y-1"></div>
+        <p class="mt-4 text-xs opacity-75">ملاحظة: الرسم الحسابي تقديري ولا يغني عن التصميم المساحي أو التحديد العقاري الرسمي.</p>
+      </div>
+    </div>
+
+    <div id="empty" class="surface rounded-2xl p-14 text-center shadow border border-black/5 dark:border-white/10">
+      <h3 class="text-2xl font-black">أدخل بيانات التركة والورثة</h3>
+      <p class="opacity-70 mt-2 text-sm">حساب أولي للفروض والتعصيب والعول والرد مع توضيح الحجب والتنبيهات الفقهية.</p>
+    </div>
+
+    <section id="guideSection" class="surface rounded-2xl p-5 shadow-md border border-black/5 dark:border-white/10 text-sm space-y-2">
+      <h3 class="font-black text-lg">📖 دليل الاستخدام</h3>
+      <p class="opacity-85 leading-7">أدخل أبعاد العقار أو المساحة والقيمة المالية، اختر الورثة الشرعيين، ثم اضغط «احسب القسمة الشرعية». الأطراف الخارجية (وصية/صلح) تُعرض منفصلة في الجدول ولا تُخصم تلقائياً من الأنصبة الشرعية.</p>
+    </section>
+
+    <section id="aboutSection" class="surface rounded-2xl p-5 shadow-md border border-black/5 dark:border-white/10 text-sm space-y-2">
+      <h3 class="font-black text-lg">ℹ️ حول التطبيق</h3>
+      <p class="opacity-85 leading-7">qismati.PRO مشروع مفتوح للتطوير يهدف إلى تقريب حسابات المواريث وتقسيم الأراضي. المسائل المركّبة (مثل الجد مع الإخوة، العمريتين، وبعض حالات الحجب) تتطلب مراجعة مختص قبل الاعتماد.</p>
+    </section>
+  </section>
+</main>
+
+<footer class="safe-footer bg-[#0B3D2E] text-white mt-10">
+  <div class="max-w-7xl mx-auto px-6 py-8 space-y-5">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <h3 class="font-black text-xl">qismati<span class="text-[#FFD700]">.PRO</span></h3>
+        <p class="text-xs text-white/75 mt-1">أداة تقديرية لحساب أنصبة الإرث وتقسيم المساحات والقيم.</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs font-bold">
+        <a href="https://www.facebook.com/sx.mohamd.dakiwake" target="_blank" rel="noopener" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">Facebook</a>
+        <a href="https://www.instagram.com/dkiouak01?dmpr=aGY0cWNra2RseWZo" target="_blank" rel="noopener" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">Instagram</a>
+        <a href="https://x.com/dkiouak01" target="_blank" rel="noopener" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">X</a>
+        <a href="https://www.linkedin.com/in/dkiouak-mohamed-a1b701437?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">LinkedIn</a>
+        <a href="https://github.com/dkiouak01" target="_blank" rel="noopener" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">GitHub</a>
+        <a href="mailto:dkiouak01@outlook.com" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">Email</a>
+      </div>
+    </div>
+    <div class="border-t border-white/15 pt-4 flex flex-wrap justify-between items-center gap-2 text-xs text-white/75">
+      <span>© <span id="yearNow">2026</span> qismati.PRO — جميع الحقوق محفوظة</span>
+      <div class="flex flex-wrap gap-4">
+        <a href="#aboutSection" class="hover:text-white">سياسة الخصوصية</a>
+        <a href="#guideSection" class="hover:text-white">شروط الاستخدام</a>
+        <a href="#top" class="hover:text-white">التنبيه القانوني</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- نافذة إضافة طرف خارج الفريضة -->
+<div id="addModal" class="modal hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="surface rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+    <h3 class="font-black text-lg text-[#0B3D2E] dark:text-[#6EE7B7]">إضافة طرف خارج الفريضة</h3>
+    <input id="customName" placeholder="الاسم أو الصفة" class="w-full p-2.5 rounded-xl border bg-transparent">
+    <select id="customKind" class="w-full p-2.5 rounded-xl border bg-transparent">
+      <option value="وصية">وصية</option>
+      <option value="صلح">صلح</option>
+      <option value="دين / التزام">دين / التزام</option>
+    </select>
+    <input id="customNote" placeholder="الشرط أو الملاحظة (اختياري)" class="w-full p-2.5 rounded-xl border bg-transparent">
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="toggleModal('addModal',false)" class="px-4 py-2 rounded-xl bg-gray-200 dark:bg-gray-800 font-bold text-sm">إلغاء</button>
+      <button type="button" onclick="addCustom()" class="px-4 py-2 rounded-xl bg-[#0B3D2E] text-white font-bold text-sm">إضافة</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة التنبيه -->
+<div id="alertModal" class="modal hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="surface rounded-2xl max-w-xs w-full p-5 shadow-2xl text-center space-y-3">
+    <h3 id="alertTitle" class="font-black text-lg text-amber-700">تنبيه</h3>
+    <p id="alertMsg" class="text-sm opacity-85"></p>
+    <button type="button" onclick="toggleModal('alertModal',false)" class="w-full py-2 rounded-xl bg-[#0B3D2E] text-white font-bold text-sm">حسناً</button>
+  </div>
+</div>
+
+<script>
+const HEIRS=[
+  {id:'husband',n:'الزوج',m:1},{id:'wives',n:'الزوجات',m:4},
+  {id:'sons',n:'الأبناء الذكور',m:10},{id:'daughters',n:'البنات',m:10},
+  {id:'father',n:'الأب',m:1},{id:'mother',n:'الأم',m:1},
+  {id:'grandfather',n:'الجد للأب',m:1},{id:'grandmother_f',n:'الجدة للأب',m:1},
+  {id:'grandmother_m',n:'الجدة للأم',m:1},{id:'brothers',n:'الإخوة الأشقاء',m:8},
+  {id:'sisters',n:'الأخوات الشقيقات',m:8},{id:'brothers_f',n:'الإخوة لأب',m:8},
+  {id:'brothers_m',n:'الإخوة لأم',m:8},{id:'sisters_f',n:'الأخوات لأب',m:8},
+  {id:'paternal_uncles',n:'الأعمام',m:12}
+];
+let state={},customHeirs=[],manualArea=false,hasCalculated=false,chart;
+
+const $=id=>document.getElementById(id),
+  esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),
+  toggleModal=(id,show)=>$(id).classList.toggle('hidden',!show);
+
+function toggleMobileNav(force){
+  const el=$('mobileNav');
+  if(typeof force==='boolean')el.classList.toggle('hidden',!force);
+  else el.classList.toggle('hidden');
+}
+
+function toggleTheme(){
+  const isDark=document.documentElement.classList.toggle('dark');
+  $('themeBtn').innerText=isDark?'☀️ فاتح':'🌙 داكن';
+  try{localStorage.setItem('qismati_theme',isDark?'dark':'light');}catch(_){}
+}
+
+function markDirty(){
+  if(hasCalculated)$('staleBanner').classList.remove('hidden');
+}
+
+function alertBox(msg,title='تنبيه'){
+  $('alertTitle').innerText=title;
+  $('alertMsg').innerText=msg;
+  toggleModal('alertModal',true);
+}
+
+function clearLocalData(){
+  state={};customHeirs=[];manualArea=false;hasCalculated=false;
+  document.body.classList.remove('has-result');
+  $('staleBanner').classList.add('hidden');
+  $('resultBox').classList.add('hidden');
+  $('empty').classList.remove('hidden');
+  $('kpiArea').innerText='0 م²';
+  $('kpiValue').innerText='0 درهم';
+  $('kpiHeirs').innerText='0';
+  $('kpiStatus').innerText='بانتظار الحساب';
+  ['totalLength','totalWidth','area','value'].forEach(id=>$(id).value='');
+  $('dimWarning').classList.add('hidden');
+  renderHeirs();
+}
+
+function renderHeirs(){
+  $('heirsList').innerHTML=HEIRS.map(x=>`
+    <div class="flex justify-between items-center rounded-xl p-2.5 text-sm bg-black/5 dark:bg-white/5">
+      <div><b>${x.n}</b> <small class="opacity-60">(${x.m})</small></div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="upd('${x.id}',-1)" class="w-7 h-7 rounded-full surface shadow font-bold">-</button>
+        <span id="c-${x.id}" class="font-black w-5 text-center">${state[x.id]||0}</span>
+        <button type="button" onclick="upd('${x.id}',1)" class="w-7 h-7 rounded-full bg-[#0B3D2E] text-white font-bold">+</button>
+      </div>
+    </div>`).join('')
+  +customHeirs.map((c,i)=>`
+    <div class="flex justify-between items-center rounded-xl p-2.5 text-sm bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+      <div><b>${esc(c.name)}</b> <small class="text-amber-700 dark:text-amber-300">(${esc(c.kind)}${c.note?' · '+esc(c.note):''})</small></div>
+      <button type="button" onclick="customHeirs.splice(${i},1);renderHeirs();markDirty();" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded font-bold">حذف</button>
+    </div>`).join('');
+}
+
+function upd(id,d){
+  const max=HEIRS.find(x=>x.id===id).m;
+  state[id]=Math.max(0,Math.min(max,(state[id]||0)+d));
+  $('c-'+id).innerText=state[id];
+  markDirty();
+}
+
+function addCustom(){
+  const name=$('customName').value.trim();
+  const kind=$('customKind').value;
+  const note=$('customNote').value.trim();
+  if(!name)return alertBox('أدخل الاسم أو الصفة أولاً.');
+  customHeirs.push({name,kind,note});
+  $('customName').value='';$('customNote').value='';
+  toggleModal('addModal',false);
+  renderHeirs();
+  markDirty();
+}
+
+function syncArea(){
+  const L=+$('totalLength').value,W=+$('totalWidth').value;
+  const warn=$('dimWarning');
+  if(!Number.isFinite(L)||!Number.isFinite(W)||L<0||W<0){
+    warn.innerText='أدخل أبعاداً رقمية موجبة فقط.';
+    warn.classList.remove('hidden');
+    return;
+  }
+  if(!manualArea)$('area').value=(L>0&&W>0)?String(L*W):'';
+  const A=+$('area').value;
+  if(L>0&&W>0&&A>0&&Math.abs(A-L*W)>0.01){
+    warn.innerText=`تنبيه: المساحة المدخلة (${A} م²) لا تطابق الطول × العرض (${L*W} م²).`;
+    warn.classList.remove('hidden');
+  }else{
+    warn.classList.add('hidden');
+  }
+}
+
+['totalLength','totalWidth','splitMode','city','estateType'].forEach(k=>{
+  $(k).addEventListener('input',()=>{if(k==='totalLength'||k==='totalWidth')syncArea();markDirty();});
+  $(k).addEventListener('change',()=>{if(k==='totalLength'||k==='totalWidth')syncArea();markDirty();});
+});
+$('area').addEventListener('input',()=>{manualArea=$('area').value.trim()!=='';syncArea();markDirty();});
+$('value').addEventListener('input',markDirty);
+
+function calculatePRO(){
+  const L=+$('totalLength').value||0,W=+$('totalWidth').value||0;
+  const rawArea=$('area').value.trim(),val=+$('value').value||0,mode=$('splitMode').value;
+  if([L,W,val].some(n=>!Number.isFinite(n)||n<0)||(rawArea!==''&&(!Number.isFinite(+rawArea)||+rawArea<0))){
+    return alertBox('تحقق من القيم: لا يُسمح بقيم سالبة أو غير صالحة.');
+  }
+  const area=(rawArea!==''?+rawArea:(L*W))||0;
+  const hasH=(state.husband||0)>0,wives=state.wives||0;
+  if(hasH&&wives>0)return alertBox('لا يجتمع الزوج والزوجات في مسألة إرث واحدة.');
+
+  const totalSel=HEIRS.reduce((a,x)=>a+(state[x.id]||0),0);
+  if(!totalSel)return alertBox('حدد وارثاً واحداً على الأقل.');
+
+  const sons=state.sons||0,dau=state.daughters||0,hasF=(state.father||0)>0,hasG=(state.grandfather||0)>0,hasM=(state.mother||0)>0;
+  const gmF=(state.grandmother_f||0)>0,gmM=(state.grandmother_m||0)>0;
+  const bros=state.brothers||0,sis=state.sisters||0,brosF=state.brothers_f||0,brosM=state.brothers_m||0,sisF=state.sisters_f||0,uncles=state.paternal_uncles||0;
+  const hasSon=sons>0,hasChild=sons+dau>0;
+
+  let list=[],notes=[];
+  if(hasH)list.push({n:'الزوج',f:hasChild?'الربع':'النصف',s:hasChild?.25:.5,t:'f',why:hasChild?'لوجود فرع وارث':'لعدم وجود فرع وارث'});
+  if(wives)for(let i=0;i<wives;i++)list.push({n:wives>1?`زوجة ${i+1}`:'الزوجة',f:hasChild?'الثمن':'الربع',s:(hasChild?.125:.25)/wives,t:'f',why:hasChild?'لوجود فرع وارث':'لعدم وجود فرع وارث'});
+
+  if(hasM){
+    const multi=(bros+sis+brosF+brosM+sisF)>=2;
+    const isUmariyya=!hasChild&&!multi&&((hasH&&hasF)||(wives>0&&hasF));
+    const m=(hasChild||multi)?1/6:1/3;
+    list.push({n:'الأم',f:m===1/3?'الثلث':'السدس',s:m,t:'f',why:isUmariyya?'مسألة عمرية (يُراجع التفصيل المالكي)':(hasChild||multi)?'لوجود فرع وارث أو متعدد من الإخوة':'لعدم الحاجب'});
+  }
+
+  if(hasF){
+    list.push({n:'الأب',f:hasSon?'السدس':dau?'السدس+تعصيب':'تعصيب',s:hasChild?1/6:0,t:hasSon?'f':dau?'fa':'a',why:hasSon?'لوجود ابن ذكر':dau?'فرض مع الباقي تعصيباً':'عاصب بالنفس'});
+    if(hasG)notes.push('الجد للأب محجوب بالأب.');
+  }else if(hasG){
+    list.push({n:'الجد للأب',f:hasSon?'السدس':dau?'السدس+تعصيب':'تعصيب',s:hasChild?1/6:0,t:hasSon?'f':dau?'fa':'a',why:'يقوم مقام الأب عند فقده (يُراجع مع الإخوة)'});
+  }
+
+  if(hasM&&gmM)notes.push('الجدة للأم محجوبة بالأم.');
+  else if(gmM)list.push({n:'الجدة للأم',f:'السدس',s:1/6,t:'f',why:'فرض الجدة عند عدم الأم'});
+
+  if(gmF){
+    if(hasM||hasF||hasG)notes.push('الجدة للأب محجوبة بالأصل الأقرب (راجع المذهب المالكي).');
+    else list.push({n:'الجدة للأب',f:'السدس',s:1/6,t:'f',why:'فرض الجدة عند عدم الأصل الأقرب'});
+  }
+
+  if(!hasSon&&dau>0){
+    const df=dau===1?.5:2/3;
+    for(let i=0;i<dau;i++)list.push({n:`بنت ${i+1}`,f:dau===1?'النصف':'الثلثان',s:df/dau,t:'f',why:dau===1?'بنت واحدة بلا معصّب':'متعددات بلا معصّب'});
+  }
+  if(hasSon){
+    const p=sons*2+dau;
+    for(let i=0;i<sons;i++)list.push({n:`ابن ${i+1}`,f:'عصبة (2)',s:2/p,t:'c',why:'عاصب بالغير (للذكر مثل حظ الأنثيين)'});
+    for(let i=0;i<dau;i++)list.push({n:`بنت ${i+1}`,f:'عصبة (1)',s:1/p,t:'c',why:'عصبة بالغير مع الابن'});
+  }
+
+  if(!hasChild&&!hasF){
+    if(brosM>0){
+      const kf=brosM===1?1/6:1/3;
+      for(let i=0;i<brosM;i++)list.push({n:`أخ لأم ${i+1}`,f:brosM===1?'السدس':'الثلث',s:kf/brosM,t:'f',why:'فرض الإخوة لأم عند انعدام الفرع والأصل الذكر'});
+    }
+    if(!hasG){
+      if(sis>0&&bros===0){
+        const sf=sis===1?.5:2/3;
+        for(let i=0;i<sis;i++)list.push({n:`أخت شقيقة ${i+1}`,f:sis===1?'النصف':'الثلثان',s:sf/sis,t:'f',why:'فرض الأخت الشقيقة عند غياب المعصّب'});
+      }
+      if(bros>0){
+        const p=bros*2+sis;
+        for(let i=0;i<bros;i++)list.push({n:`أخ شقيق ${i+1}`,f:'عصبة (2)',s:2/p,t:'c',why:'عاصب بالغير'});
+        for(let i=0;i<sis;i++)list.push({n:`أخت شقيقة ${i+1}`,f:'عصبة (1)',s:1/p,t:'c',why:'عصبة بالغير مع الأخ الشقيق'});
+      }
+      if(bros===0&&sis===0&&sisF>0){
+        const sf=sisF===1?.5:2/3;
+        for(let i=0;i<sisF;i++)list.push({n:`أخت لأب ${i+1}`,f:sisF===1?'النصف':'الثلثان',s:sf/sisF,t:'f',why:'فرض الأخت لأب عند غياب الأشقاء'});
+      }
+      if(bros===0&&sis===0&&sisF===0&&brosF>0){
+        for(let i=0;i<brosF;i++)list.push({n:`أخ لأب ${i+1}`,f:'تعصيب',s:0,t:'a',why:'عاصب بالنفس'});
+      }
+      if(bros===0&&sis===0&&sisF===0&&brosF===0&&uncles>0){
+        for(let i=0;i<uncles;i++)list.push({n:`عم ${i+1}`,f:'تعصيب',s:0,t:'a',why:'عاصب بالنفس عند عدم الأقرب'});
+      }
+    }
+  }
+
+  if((hasChild||hasF)&&(bros+sis+brosF+brosM+sisF+uncles>0)){
+    notes.push('بعض الإخوة أو الأعمام قد يُحجبون بالفرع الوارث أو الأصل الذكر؛ يُراجع التفصيل الشرعي.');
+  }
+
+  if(!list.length)return alertBox('الورثة المختارون لا ينتج عنهم نصيب قابل للحساب في هذه الحالة.');
+
+  const fItems=list.filter(x=>x.t==='f'||x.t==='fa');
+  const sumF=fItems.reduce((a,x)=>a+x.s,0);
+  const hasC=list.some(x=>x.t==='c');
+  let awl=false,radd=false;
+
+  if(sumF>1){
+    awl=true;
+    fItems.forEach(x=>{x.s/=sumF;x.why+=' · عول';});
+    list.forEach(x=>{if(x.t==='c')x.s=0;});
+  }else if(hasC){
+    const rem=Math.max(0,1-sumF);
+    list.forEach(x=>{if(x.t==='c')x.s*=rem;});
+  }else{
+    const a=list.find(x=>x.t==='a'||x.t==='fa');
+    const rem=Math.max(0,1-sumF);
+    if(a)a.s+=rem;
+    else if(rem>0.0001){
+      const targets=fItems.filter(x=>x.n!=='الزوج'&&!x.n.startsWith('الزوجة')&&!x.n.startsWith('زوجة'));
+      const sumR=targets.reduce((acc,x)=>acc+x.s,0);
+      if(sumR>0){radd=true;targets.forEach(x=>{x.s+=(x.s/sumR)*rem;x.why+=' · رد';});}
+    }
+  }
+
+  const sharesBase=1200;
+  let sharesArr=list.map(x=>Math.round(x.s*sharesBase));
+  const diffShares=sharesBase-sharesArr.reduce((a,b)=>a+b,0);
+  if(sharesArr.length&&diffShares!==0){
+    const idx=sharesArr.findIndex(v=>v>0);
+    if(idx>=0)sharesArr[idx]=Math.max(0,sharesArr[idx]+diffShares);
+  }
+
+  const isFinancial=mode==='financial';
+  const dim=isFinancial?0:(mode==='length'?L:W);
+  const fix=isFinancial?0:(mode==='length'?W:L);
+  const dLbl=mode==='length'?'الطول (م)':'العرض (م)';
+  const safeCity=esc($('city').value||'غير محددة');
+  const cols=['#0B3D2E','#148F68','#FFD700','#FF6B6B','#4ECDC4','#45B7D1','#9B59B6','#E67E22'];
+
+  hasCalculated=true;
+  document.body.classList.add('has-result');
+  $('staleBanner').classList.add('hidden');
+  $('empty').classList.add('hidden');
+  $('resultBox').classList.remove('hidden');
+
+  $('kpiArea').innerText=area.toLocaleString()+' م²';
+  $('kpiValue').innerText=val.toLocaleString()+' درهم';
+  $('kpiHeirs').innerText=list.filter(x=>x.s>0).length;
+  $('kpiStatus').innerText=awl?'عول (تقديري)':radd?'رد (تقديري)':'متوازن (تقديري)';
+  $('baseInfo').innerText=`أصل تقريب الأسهم: ${sharesBase}`;
+  $('dimHeader').innerText=isFinancial?'غير مطبق':dLbl;
+
+  $('resultTable').innerHTML=list.map((r,i)=>`
+    <tr class="border-b border-black/10 dark:border-white/10">
+      <td class="p-2.5 font-bold">${esc(r.n)}</td>
+      <td class="p-2.5">${esc(r.f)}</td>
+      <td class="p-2.5">${(r.s*100).toFixed(2)}%</td>
+      <td class="p-2.5">${sharesArr[i]}</td>
+      <td class="p-2.5 font-black bg-yellow-100/80 dark:bg-yellow-900/30 text-center">${isFinancial?'—':(dim>0?(r.s*dim).toFixed(2)+'م':'غير محدد')}</td>
+      <td class="p-2.5">${area>0?(r.s*area).toFixed(1):'—'}</td>
+      <td class="p-2.5">${val>0?Math.round(r.s*val).toLocaleString():'—'}</td>
+      <td class="p-2.5 text-xs">${esc(r.why)}</td>
+    </tr>`).join('')
+  +customHeirs.map(c=>`
+    <tr class="border-b bg-amber-50/80 dark:bg-amber-950/30">
+      <td class="p-2.5 font-bold">${esc(c.name)}</td>
+      <td class="p-2.5">خارج الفريضة (${esc(c.kind)})</td>
+      <td class="p-2.5">—</td><td class="p-2.5">—</td><td class="p-2.5 text-center">—</td><td class="p-2.5">—</td><td class="p-2.5">—</td>
+      <td class="p-2.5 text-xs">${esc(c.note||'لا يُخصم تلقائياً')}</td>
+    </tr>`).join('');
+
+  $('legalDoc').innerHTML=`<h4 class="font-black">ملخص التقرير — ${safeCity}</h4>
+    <p class="mt-2 text-xs opacity-85">التاريخ: ${new Date().toLocaleDateString('ar-MA')} · النوع: ${esc($('estateType').value)} · المساحة: ${area.toLocaleString()} م² · القيمة: ${val.toLocaleString()} درهم</p>
+    <ul class="mt-3 space-y-1 text-xs">${list.map(r=>`<li>• <b>${esc(r.n)}</b>: ${(r.s*100).toFixed(2)}%${val>0?' · '+Math.round(r.s*val).toLocaleString()+' درهم':''}</li>`).join('')}</ul>`;
+
+  $('planInfo').innerText=isFinancial
+    ?`تقسيم مالي فقط · المساحة: ${area.toLocaleString()} م² · القيمة: ${val.toLocaleString()} درهم`
+    :`المساحة: ${area.toLocaleString()} م² · البُعد المقسّم: ${dim||'غير محدد'}م · البُعد الثابت: ${fix||'غير محدد'}م`;
+
+  $('landPlan').innerHTML=isFinancial
+    ?'<div class="w-full flex items-center justify-center text-xs opacity-75">تم اختيار التقسيم المالي بدون رسم هندسي.</div>'
+    :list.filter(r=>r.s>0).map((r,i)=>`<div style="width:${Math.max(8,r.s*100)}%;background:${cols[i%cols.length]}" class="text-white p-1 rounded-lg text-center flex flex-col justify-center shrink-0"><b class="text-[11px] truncate">${esc(r.n)}</b><span class="font-black text-xs">${dim>0?(r.s*dim).toFixed(1)+'م':'—'}</span></div>`).join('');
+
+  if(!isFinancial&&dim===0)notes.push('لم يتم إدخال الطول/العرض؛ لم يُعتمد 1م كبديل مضلل.');
+  if(customHeirs.length)notes.push('الأطراف المضافة خارج الفريضة (وصية/صلح/دين) لا تُخصم تلقائياً من أنصبة الورثة.');
+  $('extraNotes').innerHTML=notes.map(n=>`<div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 px-3 py-2 rounded-xl">${esc(n)}</div>`).join('');
+
+  const pieList=list.filter(x=>x.s>0);
+  if(typeof Chart==='undefined'){
+    $('chartFallback').classList.remove('hidden');
+  }else{
+    $('chartFallback').classList.add('hidden');
+    if(chart)chart.destroy();
+    chart=new Chart($('pieChart'),{
+      type:'doughnut',
+      data:{labels:pieList.map(x=>x.n),datasets:[{data:pieList.map(x=>+(x.s*100).toFixed(2)),backgroundColor:pieList.map((_,i)=>cols[i%cols.length])}]},
+      options:{plugins:{legend:{position:'bottom'}}}
+    });
+  }
+}
+
+(function init(){
+  $('yearNow').innerText=String(new Date().getFullYear());
+  try{if(localStorage.getItem('qismati_theme')==='dark'){document.documentElement.classList.add('dark');$('themeBtn').innerText='☀️ فاتح';}}catch(_){}
+  if(typeof Chart==='undefined')$('cdnNotice').classList.remove('hidden');
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal:not(.hidden)').forEach(m=>m.classList.add('hidden'));});
+  document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.add('hidden');}));
+  renderHeirs();
+})();
+</script>
+</body>
+</html>
